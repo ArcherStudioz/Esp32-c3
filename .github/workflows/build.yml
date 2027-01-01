@@ -1,4 +1,4 @@
-name: Build ESP32-C3 firmware
+name: Build ESP32-C3 clock
 
 on:
   push:
@@ -18,19 +18,16 @@ jobs:
           arduino-cli core update-index --additional-urls $URL
           arduino-cli core install esp32:esp32@3.1.3 --additional-urls $URL
 
-      - name: Prepare sketch folder
-        run: |
-          mkdir -p led7
-          cp led7.ino page.h led7/
-
       - name: Compile
         run: |
+          mkdir -p clock
+          cp clock.ino clock/
           arduino-cli compile \
-            --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc \
-            --output-dir out led7
-          cp out/led7.ino.merged.bin led7-merged.bin
+            --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=huge_app \
+            --output-dir out clock
+          cp out/clock.ino.merged.bin clock-merged.bin
 
       - uses: actions/upload-artifact@v4
         with:
-          name: led7-merged
-          path: led7-merged.bin
+          name: clock-merged
+          path: clock-merged.bin
