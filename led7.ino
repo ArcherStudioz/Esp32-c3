@@ -6,7 +6,7 @@
 #include "page.h"
 
 // Display pin 1..7 (each through its own resistor)
-const uint8_t PINS[7] = {0, 1, 3, 4, 5, 6, 7};
+const uint8_t PINS[7] = {7, 6, 5, 4, 3, 1, 0};
 const uint32_t ALL_MASK = (1<<0)|(1<<1)|(1<<3)|(1<<4)|(1<<5)|(1<<6)|(1<<7);
 
 // Element codes: 0 none, 1-28 digit segments (A..G x 4), 29 colon, 30 dot,
