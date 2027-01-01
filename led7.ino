@@ -20,7 +20,7 @@ hw_timer_t *timer;
 WebServer server(80);
 Preferences prefs;
 
-enum Mode { CLOCK, NUMBER, ALL_ON, SCAN };
+enum Mode { CLOCK, NUMBER, ALL_ON, SCAN, AUTO };
 Mode mode = CLOCK;
 int scanStep = 0, number = 0;
 uint8_t icons = 0;            // bit0 TF, 1 USB, 2 FM, 3 AUX, 4 full, 5 low
@@ -33,6 +33,7 @@ void IRAM_ATTR refresh() {
   portENTER_CRITICAL_ISR(&mux);
   uint8_t n = litCount;
   uint8_t total = n < 12 ? 12 : n;                // steady brightness
+  if (mode == SCAN || mode == AUTO) total = 1;    // full brightness for testing
   if (++slot >= total) slot = 0;
   if (slot < n) {
     uint8_t i = lit[slot];
@@ -59,7 +60,9 @@ void render() {
   uint8_t next[42];
   uint8_t n = 0;
 
-  if (mode == SCAN) {
+  if (mode == AUTO) {                             // self test, one LED at a time
+    next[n++] = (millis() / 300) % 42;
+  } else if (mode == SCAN) {
     next[n++] = scanStep;
   } else if (mode == ALL_ON) {
     for (int i = 0; i < 42; i++) next[n++] = i;
@@ -107,6 +110,11 @@ void setup() {
   prefs.begin("led7", false);
   if (prefs.getBytes("codes", codes, 42) != 42) memset(codes, 0, 42);
 
+  bool taught = false;
+  for (int i = 0; i < 42; i++) if (codes[i]) taught = true;
+  if (!taught) mode = AUTO;             // not set up yet: run self test
+  pinMode(8, OUTPUT);                   // blue LED on the board
+
   WiFi.mode(WIFI_AP);
   WiFi.softAP("LED7-Setup", "12345678");
   WiFi.setTxPower(WIFI_POWER_8_5dBm);   // helps many C3 Super Mini boards
@@ -148,6 +156,7 @@ void setup() {
 
 void loop() {
   server.handleClient();
+  digitalWrite(8, (millis() / 500) % 2);  // blinking = firmware is running
   static uint32_t last = 0;
   if (millis() - last > 100) { last = millis(); render(); }
   delay(2);
